@@ -278,6 +278,10 @@ FusibleBlockOutliner::outlineFunc(FusibleBlock &curBlock,
   func::FuncOp newFunc = curBuilder.create<func::FuncOp>(
       curBlock.getLoc(), getNewFusionName(parF.getSymName(), prefixOutline),
       funcTy);
+  for (NamedAttribute attr : parF->getAttrs()) {
+    if (attr.getName().strref().starts_with("hfusion.ascend910b4."))
+      newFunc->setAttr(attr.getName(), attr.getValue());
+  }
   setOutlineFuncAttributes(newFunc, curBlock.fusibleHelper_->getFusionKind(),
                            curBuilder, hacc::utils::isHost(parF));
   if (options_.alwaysInline)

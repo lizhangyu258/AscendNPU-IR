@@ -26,6 +26,7 @@ add_bishengir_dialect_library(BiShengIRHFusionTransforms
   InferFuncFusionKind.cpp
   InferOutShapes.cpp
   Normalize.cpp
+  OptimizeAscend910B4FixedShapes.cpp
   NormalizeSliceOps.cpp
   OpFusion.cpp
   OutlineSingleOp.cpp

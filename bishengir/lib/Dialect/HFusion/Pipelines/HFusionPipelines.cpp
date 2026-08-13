@@ -99,6 +99,10 @@ static void preProcess(OpPassManager &pm,
   pm.addPass(createArithToHFusionConversionPass());
   pm.nest<func::FuncOp>().addPass(createConvertGenericToNamedOpPass());
   pm.nest<func::FuncOp>().addPass(createLegalizeBF16Pass());
+  if (options.enable910b4FixedShapeOptimizations &&
+      options.target == hacc::TargetDevice::Ascend910B4)
+    pm.addPass(createOptimizeAscend910B4FixedShapesPass(
+        /*targetIsAscend910B4=*/true));
   DecomposeOptions decomposeOptions;
   decomposeOptions.hfusionDecomposePhase =
       bishengir::DecomposePhase::NO_CONSTRAINT;

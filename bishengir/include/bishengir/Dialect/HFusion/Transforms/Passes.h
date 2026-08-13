@@ -137,6 +137,11 @@ std::unique_ptr<Pass> createSimplifyOpsPass();
 /// Create a pass to normalize operations.
 std::unique_ptr<Pass> createHFusionNormalizeOpsPass();
 
+/// Create a pass to optimize the fixed-shape Ascend910B4 OJ kernels.
+std::unique_ptr<Pass> createOptimizeAscend910B4FixedShapesPass();
+std::unique_ptr<Pass>
+createOptimizeAscend910B4FixedShapesPass(bool targetIsAscend910B4);
+
 /// Create a pass to normalize slice operations, including
 /// extract_slice/insert_slice.
 std::unique_ptr<Pass>

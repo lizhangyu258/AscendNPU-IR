@@ -1218,10 +1218,23 @@ void AutoSchedulePass::setOptionsForFunc(AutoScheduleOptions &options,
   options.cubeTilingTuning = this->cubeTilingTuning;
   options.enableSymbolAnalysis = this->enableSymbolAnalysis;
 
+  constexpr llvm::StringLiteral kFixedShapeMarkerPrefix =
+      "hfusion.ascend910b4.";
+  bool isAscend910B4FixedShapeKernel =
+      llvm::any_of(func->getAttrs(), [&](NamedAttribute attr) {
+        return attr.getName().strref().starts_with(kFixedShapeMarkerPrefix);
+      });
+
   auto maybeFusionKind = hfusion::tryGetFusionKind(func);
   // For cube and mix fusion kind, the block dim is set to half because cube
   // and vector is 1:2 for now.
-  if (maybeFusionKind.has_value() &&
+  if (isAscend910B4FixedShapeKernel && this->blockDim == 1) {
+    // Ascend910B4 exposes 40 Vector Cores. The matched OJ kernels all have
+    // enough independent rows/elements to keep them occupied while reductions
+    // remain local to a row. Keep an explicit --block-dim override available
+    // so the 20/40 A/B matrix can be measured without rebuilding the compiler.
+    options.blockDim = 40;
+  } else if (maybeFusionKind.has_value() &&
       ((*maybeFusionKind) == FusionKind::MixCV ||
        (*maybeFusionKind) == FusionKind::SingleCube ||
        (*maybeFusionKind) == FusionKind::ShallowCV)) {

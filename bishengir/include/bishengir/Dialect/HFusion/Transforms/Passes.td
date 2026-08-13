@@ -176,6 +176,15 @@ def Normalize : Pass<"hfusion-normalize-ops", "func::FuncOp"> {
   let dependentDialects = ["hfusion::HFusionDialect"];
 }
 
+def OptimizeAscend910B4FixedShapes
+    : Pass<"hfusion-optimize-ascend910b4-fixed-shapes", "ModuleOp"> {
+  let summary = "Optimize selected fixed-shape kernels for Ascend910B4";
+  let constructor = "mlir::hfusion::createOptimizeAscend910B4FixedShapesPass()";
+  let dependentDialects = ["arith::ArithDialect", "func::FuncDialect",
+                           "hacc::HACCDialect", "hfusion::HFusionDialect",
+                           "linalg::LinalgDialect", "tensor::TensorDialect"];
+}
+
 def NormalizeSliceOps : Pass<"hfusion-normalize-slice-ops", "func::FuncOp"> {
   let summary = "Normalize Slice Ops.";
   let options = [

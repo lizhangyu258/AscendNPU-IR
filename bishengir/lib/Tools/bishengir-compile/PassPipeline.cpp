@@ -139,6 +139,8 @@ public:
     config.setHfusionMaxHorizontalFusionSize(hfusionMaxHorizontalFusionSize)
         .setHfusionMaxBufferCountTuning(hfusionMaxBufferCountTuning)
         .setenableHfusionCountBufferDmaOpt(enableHfusionCountBufferDmaOpt)
+        .setEnable910b4FixedShapeOptimizations(
+            enable910b4FixedShapeOptimizations)
         .setCubeTilingTuning(cubeTilingTuning);
 
     SmallVector<Pass::Option<bool> *> sharedWithHIVMCompileBool = {

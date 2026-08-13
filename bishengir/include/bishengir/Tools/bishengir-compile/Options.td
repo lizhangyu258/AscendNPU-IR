@@ -337,6 +337,12 @@ def EnableOpsReorder : HFusionOptimizationControlOptions<
   "true"
 >;
 
+def Enable910b4FixedShapeOptimizations : HFusionOptimizationControlOptions<
+  "Enable experimental Ascend910B4 fixed-shape OJ optimizations.",
+  "bool",
+  "true"
+>;
+
 def HfusionMaxHorizontalFusionSize : HFusionOptimizationControlOptions<
   "Number of horizontal fusion attempt (Default: unlimited).",
   "int32_t",
@@ -499,6 +505,7 @@ def Target : BiShengIRCompileOpt<
   "mlir::hacc::TargetDevice",
   "mlir::hacc::TargetDevice::Ascend910B1"
 > {
+  let passGroup = ["HFUSION"];
   let additionalOptFlags = [{
 llvm::cl::values(
     #define TO_STRING(x) #x

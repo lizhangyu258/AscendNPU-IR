@@ -1,5 +1,73 @@
 // RUN: bishengir-opt %s -hfusion-simplify-ops -split-input-file | FileCheck %s
 
+// CHECK-LABEL: @broadcastIdentityOne
+// CHECK-SAME: (%[[ARG:.*]]: tensor<2x3xf32>)
+// CHECK-NOT: linalg.elemwise_binary
+// CHECK: return %[[ARG]], %[[ARG]] : tensor<2x3xf32>, tensor<2x3xf32>
+func.func @broadcastIdentityOne(%arg: tensor<2x3xf32>)
+    -> (tensor<2x3xf32>, tensor<2x3xf32>) {
+  %c1_i64 = arith.constant 1 : i64
+  %small_i64 = tensor.empty() : tensor<i64>
+  %small_f32 = tensor.empty() : tensor<f32>
+  %large_f32 = tensor.empty() : tensor<2x3xf32>
+  %ones_i64 = linalg.fill ins(%c1_i64 : i64)
+      outs(%small_i64 : tensor<i64>) -> tensor<i64>
+  %ones_f32 = hfusion.cast ins(%ones_i64 : tensor<i64>)
+      outs(%small_f32 : tensor<f32>) -> tensor<f32>
+  %ones = linalg.broadcast ins(%ones_f32 : tensor<f32>)
+      outs(%large_f32 : tensor<2x3xf32>) dimensions = [0, 1]
+  %mul = linalg.elemwise_binary {fun = #linalg.binary_fn<mul>}
+      ins(%arg, %ones : tensor<2x3xf32>, tensor<2x3xf32>)
+      outs(%large_f32 : tensor<2x3xf32>) -> tensor<2x3xf32>
+  %div = linalg.elemwise_binary {fun = #linalg.binary_fn<div>}
+      ins(%arg, %ones : tensor<2x3xf32>, tensor<2x3xf32>)
+      outs(%large_f32 : tensor<2x3xf32>) -> tensor<2x3xf32>
+  return %mul, %div : tensor<2x3xf32>, tensor<2x3xf32>
+}
+
+// -----
+
+// NaN, signed zero, and a non-one finite constant must not be treated as the
+// multiplicative/divisive identity.
+// CHECK-LABEL: @nonIdentityConstants
+// CHECK: linalg.elemwise_binary
+// CHECK: linalg.elemwise_binary
+// CHECK: linalg.elemwise_binary
+// CHECK: linalg.elemwise_binary
+// CHECK: return
+func.func @nonIdentityConstants(%arg: tensor<4xf32>)
+    -> (tensor<4xf32>, tensor<4xf32>, tensor<4xf32>, tensor<4xf32>) {
+  %nan = arith.constant 0x7FC00000 : f32
+  %pos_zero = arith.constant 0.000000e+00 : f32
+  %neg_zero = arith.constant -0.000000e+00 : f32
+  %two = arith.constant 2.000000e+00 : f32
+  %empty = tensor.empty() : tensor<4xf32>
+  %nan_tensor = linalg.fill ins(%nan : f32)
+      outs(%empty : tensor<4xf32>) -> tensor<4xf32>
+  %pos_zero_tensor = linalg.fill ins(%pos_zero : f32)
+      outs(%empty : tensor<4xf32>) -> tensor<4xf32>
+  %neg_zero_tensor = linalg.fill ins(%neg_zero : f32)
+      outs(%empty : tensor<4xf32>) -> tensor<4xf32>
+  %two_tensor = linalg.fill ins(%two : f32)
+      outs(%empty : tensor<4xf32>) -> tensor<4xf32>
+  %nan_mul = linalg.elemwise_binary {fun = #linalg.binary_fn<mul>}
+      ins(%arg, %nan_tensor : tensor<4xf32>, tensor<4xf32>)
+      outs(%empty : tensor<4xf32>) -> tensor<4xf32>
+  %zero_mul = linalg.elemwise_binary {fun = #linalg.binary_fn<mul>}
+      ins(%arg, %pos_zero_tensor : tensor<4xf32>, tensor<4xf32>)
+      outs(%empty : tensor<4xf32>) -> tensor<4xf32>
+  %negative_zero_div = linalg.elemwise_binary {fun = #linalg.binary_fn<div>}
+      ins(%arg, %neg_zero_tensor : tensor<4xf32>, tensor<4xf32>)
+      outs(%empty : tensor<4xf32>) -> tensor<4xf32>
+  %two_div = linalg.elemwise_binary {fun = #linalg.binary_fn<div>}
+      ins(%arg, %two_tensor : tensor<4xf32>, tensor<4xf32>)
+      outs(%empty : tensor<4xf32>) -> tensor<4xf32>
+  return %nan_mul, %zero_mul, %negative_zero_div, %two_div
+      : tensor<4xf32>, tensor<4xf32>, tensor<4xf32>, tensor<4xf32>
+}
+
+// -----
+
 // CHECK-LABEL: @unusedCast
 // CHECK-SAME: (%[[arg0:.*]]: tensor<bf16>)
 // CHECK-NOT: hfusion.cast

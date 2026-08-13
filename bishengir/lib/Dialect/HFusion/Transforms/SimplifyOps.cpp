@@ -345,6 +345,14 @@ bool isConstOne(Value v) {
     return isConstOne(fillOp.getOperand(resIndx));
   } else if (auto castOp = dyn_cast<hfusion::CastOp>(defineOp)) {
     return isConstOne(castOp.getOperand(resIndx));
+  } else if (auto brcOp = dyn_cast<linalg::BroadcastOp>(defineOp)) {
+    return isConstOne(brcOp.getInput());
+  } else if (auto expandOp = dyn_cast<tensor::ExpandShapeOp>(defineOp)) {
+    return isConstOne(expandOp.getSrc());
+  } else if (auto collapseOp = dyn_cast<tensor::CollapseShapeOp>(defineOp)) {
+    return isConstOne(collapseOp.getSrc());
+  } else if (auto castOp = dyn_cast<tensor::CastOp>(defineOp)) {
+    return isConstOne(castOp.getSource());
   }
 
   return false;
